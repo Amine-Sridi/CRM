@@ -1,0 +1,40 @@
+# Test 1 : fonctionnement général
+# 2026-12-26T17:55:50Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> Création d'une commande
+    {"id":"f430dcd2-db7a-42d3-84df-d9d96f2ec1ca","customer":"Test","sku":"LAPTOP-01","quantity":2,"status":"CREATED","createdAt":"2026-12-26T17:55:50.454553Z","serviceVersion":"v1"}
+  [OK]    statut initial (obtenu : CREATED)
+  [OK]    version du service présente (obtenu : v1)
+
+==> Enregistrement dans PostgreSQL (base orders)
+  [OK]    ligne enregistrée et événement marqué publié (obtenu : LAPTOP-01|2|CREATED|t)
+
+==> Message dans le topic Kafka order-events
+    {"data":{"createdAt":"2026-12-26T17:55:50.454553Z","orderId":"f430dcd2-db7a-42d3-84df-d9d96f2ec1ca","quantity":2,"sku":"LAPTOP-01"},"datacontenttype":"application/json","id":"f1aa1fb7-2fff-46cb-baf1-cc8d2d299fdd","pubsubname":"order-pubsub","source":"order-service","specversion":"1.0","time":"2026-12-26T17:55:50Z","topic":"order-events","traceid":"","traceparent":"","tracestate":"","type":"order.created"}
+  [OK]    type CloudEvent (obtenu : order.created)
+  [OK]    identifiant dans l'événement (obtenu : f430dcd2-db7a-42d3-84df-d9d96f2ec1ca)
+  [OK]    nom du client absent de l'événement (obtenu : False)
+
+==> Consommation par Inventory Service
+  [OK]    statut après traitement (obtenu : RESERVED)
+  [OK]    ligne dans la base inventory (obtenu : RESERVED)
+
+==> State Store Dapr (Redis)
+  [OK]    résultat relu depuis Redis par l'API Dapr (obtenu : state-store)
+  [OK]    sauvegarde, lecture, suppression par l'API State (obtenu : 204 200 bonjour 204 204)
+
+==> Cas d'erreur
+  [OK]    article en rupture (obtenu : REJECTED)
+  [OK]    quantité invalide (obtenu : 400)
+  [OK]    commande inconnue (obtenu : 404)
+
+==> Idempotence : le même événement livré deux fois
+  [OK]    stock inchangé après la relivraison (obtenu : 98498)
+
+==> Une base par service
+  [OK]    le rôle orders ne peut pas ouvrir la base inventory (obtenu : psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  permission denied for database "inventory"
+DETAIL:  User does not have CONNECT privilege.
+command terminated with exit code 2)
+
+15 vérifications, 0 échec(s)

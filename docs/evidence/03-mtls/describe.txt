@@ -1,0 +1,36 @@
+Pod: order-service-v1-597845dc48-jrmm6.commerce
+   Pod Revision: default
+   Pod Ports: 8080 (order-service), 3500 (daprd), 50001 (daprd), 50002 (daprd), 9090 (daprd)
+--------------------
+Service: order-service.commerce
+   Port: http 80/HTTP targets pod port 8080
+DestinationRule: order-service.commerce for "order-service.commerce.svc.cluster.local"
+   Matching subsets: v1
+      (Non-matching subsets v2)
+   Traffic Policy TLS Mode: ISTIO_MUTUAL
+RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+--------------------
+Service: order-service-dapr.commerce
+   Port: dapr-http 80/HTTP targets pod port 3500
+   Port: dapr-grpc 50001/GRPC targets pod port 50001
+   Port: dapr-internal 50002/TLS targets pod port 50002
+   Port: dapr-metrics 9090/HTTP targets pod port 9090
+80:
+80 RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+50001:
+50001 RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+50002:
+50002 RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+9090:
+9090 RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+--------------------
+Effective PeerAuthentication:
+   Workload mTLS mode: STRICT
+Applied PeerAuthentication:
+   default.commerce
+--------------------
+Exposed on Ingress Gateway http://192.0.2.2
+VirtualService: commerce.commerce
+   Route to host "order-service.commerce.svc.cluster.local" subset "v1" with weight 90%
+   Match: /api/orders*, Match: /actuator/health
+   1 additional destination(s) that will not reach this pod

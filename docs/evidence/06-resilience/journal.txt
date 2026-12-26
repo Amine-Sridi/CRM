@@ -1,0 +1,36 @@
+# Test 6 : résilience
+# 2026-12-26T18:05:02Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> Arrêt brutal d'un Pod v1, un seul réplica
+pod "order-service-v1-597845dc48-jrmm6" force deleted from commerce namespace
+    Pod order-service-v1-597845dc48-jrmm6 remplacé, Deployment de nouveau complet après 24 s
+{"requests": 700, "seconds": 70.0, "rps": 10.0, "status": {"201": 481, "503": 219}, "versions": {"v1": 425, "v2": 56}, "latency_ms": {"p50": 39.8, "p95": 72.3, "p99": 232.2}}
+    requêtes en échec : 219
+
+==> Même arrêt avec deux réplicas
+pod "order-service-v1-597845dc48-lqq8p" force deleted from commerce namespace
+    Pod order-service-v1-597845dc48-lqq8p remplacé, Deployment de nouveau complet après 28 s
+{"requests": 700, "seconds": 70.0, "rps": 10.0, "status": {"201": 700}, "versions": {"v1": 637, "v2": 63}, "latency_ms": {"p50": 63.5, "p95": 158.4, "p99": 316.3}}
+    requêtes en échec : 0
+  [OK]    le second réplica réduit les échecs (obtenu : 0)
+  [OK]    au plus 1 % d'échecs avec deux réplicas (obtenu : 0.0)
+  [OK]    recréation visible dans Prometheus (Pods v1 distincts vus en 10 min) (obtenu : 4)
+
+==> Kafka indisponible
+statefulset.apps/kafka scaled
+pod/kafka-0 condition met
+  [OK]    les commandes restent acceptées (obtenu : CREATED CREATED CREATED CREATED CREATED )
+  [OK]    événements en attente de publication (obtenu : 5)
+statefulset.apps/kafka scaled
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+    rattrapage terminé 3 s après le retour de Kafka
+  [OK]    aucune commande perdue (obtenu : 5)
+
+==> Cohérence globale
+  [OK]    aucun événement en attente (obtenu : 0)
+  [OK]    autant de commandes traitées que créées (obtenu : 11617)
+  [OK]    stock réservé égal aux quantités acceptées (obtenu : 11617)
+
+9 vérifications, 0 échec(s)

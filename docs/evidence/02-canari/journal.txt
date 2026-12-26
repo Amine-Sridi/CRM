@@ -1,0 +1,43 @@
+# Test 2 : routage canari
+# 2026-12-26T17:56:04Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> Configuration appliquée
+[{"destination":{"host":"order-service.commerce.svc.cluster.local","subset":"v1"},"weight":90},{"destination":{"host":"order-service.commerce.svc.cluster.local","subset":"v2"},"weight":10}]
+
+==> Petits échantillons : 10 séries de 20 requêtes
+    série  1 :  15.0 % vers v2
+    série  2 :  15.0 % vers v2
+    série  3 :  15.0 % vers v2
+    série  4 :  25.0 % vers v2
+    série  5 :   0.0 % vers v2
+    série  6 :  20.0 % vers v2
+    série  7 :  20.0 % vers v2
+    série  8 :  10.0 % vers v2
+    série  9 :   5.0 % vers v2
+    série 10 :  10.0 % vers v2
+
+==> Grand échantillon : 3000 requêtes
+{"requests": 3000, "seconds": 45.0, "rps": 66.6, "status": {"201": 3000}, "versions": {"v1": 2694, "v2": 306}, "latency_ms": {"p50": 143.1, "p95": 239.4, "p99": 309.0}}
+  [OK]    toutes les requêtes ont réussi (obtenu : {'201': 3000})
+  [OK]    écart à 10 % inférieur à 1.64 points (obtenu : 0.2)
+
+==> Même mesure vue par Istio (Prometheus)
+source,v1,v2
+client,2694,306
+prometheus,2694,306
+  [OK]    Prometheus et le client comptent autant de réponses v2 (obtenu : 306)
+
+==> Progression du canari sans redéploiement
+virtualservice.networking.istio.io/commerce patched
+    v1 : 50 %   v2 : 50 %
+{"requests": 1000, "seconds": 15.7, "rps": 63.5, "status": {"201": 1000}, "versions": {"v2": 506, "v1": 494}, "latency_ms": {"p50": 150.8, "p95": 253.5, "p99": 337.8}}
+  [OK]    écart à 50 % inférieur à 4.74 points (obtenu : 0.6)
+
+==> Retour arrière
+virtualservice.networking.istio.io/commerce patched
+    v1 : 100 %   v2 : 0 %
+{"requests": 300, "seconds": 3.4, "rps": 88.3, "status": {"201": 300}, "versions": {"v1": 300}, "latency_ms": {"p50": 109.2, "p95": 174.4, "p99": 194.6}}
+  [OK]    plus aucune requête vers v2 (obtenu : 0.0)
+
+5 vérifications, 0 échec(s)

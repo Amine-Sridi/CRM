@@ -1,0 +1,5 @@
+X509v3 Subject Alternative Name: critical
+    URI:spiffe://cluster.local/ns/commerce/sa/inventory-service
+issuer=O = cluster.local
+notBefore=Dec 26 17:50:55 2026 GMT
+notAfter=Dec 27 17:52:55 2026 GMT

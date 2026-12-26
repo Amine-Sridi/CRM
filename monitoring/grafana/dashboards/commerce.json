@@ -53,7 +53,7 @@
     {
       "type": "stat",
       "id": 2,
-      "title": "Requêtes HTTP entrantes",
+      "title": "Requêtes/s",
       "description": "Débit mesuré par la passerelle Istio vers Order Service, sur une minute.",
       "datasource": {
         "type": "prometheus",
@@ -254,7 +254,7 @@
     {
       "type": "stat",
       "id": 5,
-      "title": "Part du trafic vers v2",
+      "title": "Trafic v2",
       "description": "Proportion observée sur la période affichée. La consigne est de 10 % ; l'écart diminue avec le nombre de requêtes.",
       "datasource": {
         "type": "prometheus",
@@ -273,7 +273,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version=\"v2\"}[$__range])) / clamp_min(sum(increase(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\"}[$__range])), 1)",
+          "expr": "sum(increase(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version=\"v2\"}[$__range])) / clamp_min(sum(increase(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version!=\"unknown\"}[$__range])), 1)",
           "legendFormat": "",
           "editorMode": "code",
           "instant": true,
@@ -317,8 +317,8 @@
     {
       "type": "stat",
       "id": 6,
-      "title": "Commandes créées",
-      "description": "Sur la période affichée.",
+      "title": "Créées",
+      "description": "Commandes créées sur la période affichée.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -345,7 +345,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "noValue": "0",
           "color": {
             "mode": "thresholds"
@@ -380,8 +380,8 @@
     {
       "type": "stat",
       "id": 7,
-      "title": "Commandes traitées",
-      "description": "Sur la période affichée.",
+      "title": "Traitées",
+      "description": "Commandes traitées par Inventory Service sur la période affichée.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -408,7 +408,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "noValue": "0",
           "color": {
             "mode": "thresholds"
@@ -443,7 +443,7 @@
     {
       "type": "stat",
       "id": 8,
-      "title": "Réplicas indisponibles",
+      "title": "Pods absents",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -510,7 +510,7 @@
     {
       "type": "stat",
       "id": 9,
-      "title": "Alertes actives",
+      "title": "Alertes",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -609,7 +609,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (destination_version) (rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\"}[$__rate_interval]))",
+          "expr": "sum by (destination_version) (rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version!=\"unknown\"}[$__rate_interval]))",
           "legendFormat": "{{destination_version}}",
           "editorMode": "code"
         }
@@ -687,7 +687,7 @@
       "type": "timeseries",
       "id": 12,
       "title": "Répartition canari observée",
-      "description": "Consigne Istio : 90 % v1, 10 % v2. La répartition est probabiliste.",
+      "description": "Consigne Istio : 90 % v1, 10 % v2. La répartition est probabiliste. Les requêtes interrompues avant d'atteindre une version sont exclues.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -705,7 +705,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (destination_version) (rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\"}[2m])) / on() group_left() sum(rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\"}[2m]))",
+          "expr": "sum by (destination_version) (rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version!=\"unknown\"}[2m])) / on() group_left() sum(rate(istio_requests_total{reporter=\"source\", source_workload=\"istio-ingressgateway\", destination_service_name=\"order-service\", destination_version!=\"unknown\"}[2m]))",
           "legendFormat": "{{destination_version}}",
           "editorMode": "code"
         }
@@ -1107,7 +1107,8 @@
               "mode": "none",
               "group": "A"
             },
-            "axisSoftMin": 0
+            "axisSoftMin": 0,
+            "axisSoftMax": 0.05
           },
           "color": {
             "mode": "palette-classic"
@@ -2093,7 +2094,8 @@
               "mode": "none",
               "group": "A"
             },
-            "axisSoftMin": 0
+            "axisSoftMin": 0,
+            "axisSoftMax": 5
           },
           "color": {
             "mode": "palette-classic"

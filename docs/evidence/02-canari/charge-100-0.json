@@ -1,0 +1,1 @@
+{"requests": 300, "seconds": 3.4, "rps": 88.3, "status": {"201": 300}, "versions": {"v1": 300}, "latency_ms": {"p50": 109.2, "p95": 174.4, "p99": 194.6}}

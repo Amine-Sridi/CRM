@@ -1,0 +1,46 @@
+
+==> commerce
+NAME                                 READY   STATUS    RESTARTS   AGE
+inventory-service-64bf4f74bc-d9rt4   3/3     Running   0          19m
+order-service-v1-597845dc48-2bvkr    3/3     Running   0          4m59s
+order-service-v2-c9f66b5b6-5x9jp     3/3     Running   0          19m
+
+==> data
+NAME                     READY   STATUS      RESTARTS   AGE
+kafka-0                  1/1     Running     0          3m
+kafka-topics-nd927       0/1     Completed   0          20m
+postgresql-0             1/1     Running     0          20m
+redis-6bff8854f4-7scm6   1/1     Running     0          20m
+
+==> istio-system
+NAME                      READY   STATUS    RESTARTS   AGE
+istiod-5874659f9b-49mtr   1/1     Running   0          20m
+
+==> istio-ingress
+NAME                                    READY   STATUS    RESTARTS   AGE
+istio-ingressgateway-5695599bf6-qpx2z   1/1     Running   0          20m
+
+==> dapr-system
+NAME                                     READY   STATUS    RESTARTS   AGE
+dapr-operator-65d955c597-z8556           1/1     Running   0          20m
+dapr-sentry-687d9f9fdf-b6dtk             1/1     Running   0          20m
+dapr-sidecar-injector-7646975c69-zrbf9   1/1     Running   0          20m
+
+==> monitoring
+NAME                                  READY   STATUS    RESTARTS      AGE
+grafana-7798f4d889-d5v9f              1/1     Running   1 (63s ago)   66s
+kube-state-metrics-5b7bfc5d66-b5m9h   1/1     Running   0             19m
+prometheus-77fd4bd79d-j7gzf           1/1     Running   0             19m
+
+==> Conteneurs par Pod applicatif
+inventory-service-64bf4f74bc-d9rt4: inventory-service daprd istio-proxy
+order-service-v1-597845dc48-2bvkr: order-service daprd istio-proxy
+order-service-v2-c9f66b5b6-5x9jp: order-service daprd istio-proxy
+
+==> Répartition du trafic (VirtualService)
+v1 : 90 %
+v2 : 10 %
+
+==> Autoscaling
+NAME               REFERENCE                     TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+order-service-v1   Deployment/order-service-v1   cpu: 7m/500m   1         3         1          19m

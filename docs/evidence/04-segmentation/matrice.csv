@@ -1,0 +1,5 @@
+cible,avec_politiques,sans_politiques,apres_retablissement
+postgresql.data.svc.cluster.local:5432,bloqué (refus),ouvert,bloqué (refus)
+redis.data.svc.cluster.local:6379,bloqué (refus),ouvert,bloqué (refus)
+kafka.data.svc.cluster.local:9092,bloqué (refus),ouvert,bloqué (refus)
+inventory-service.commerce.svc.cluster.local:80,bloqué (refus),ouvert,bloqué (refus)
