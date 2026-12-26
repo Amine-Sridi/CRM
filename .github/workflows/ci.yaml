@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-unit
+
+  # Même parcours que sur un poste local : cluster Kind, installation complète, puis les six expérimentations.
+  end-to-end:
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: make tools
+      - run: make up
+      - run: make status
+      - run: make test
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          export PATH="$PWD/.tools/bin:$PATH"
+          mkdir -p results/diagnostic
+          kubectl get pods -A -o wide > results/diagnostic/pods.txt
+          kubectl get events -A --sort-by=.lastTimestamp > results/diagnostic/evenements.txt
+          kubectl describe pods -n commerce > results/diagnostic/commerce.txt
+          for app in order-service inventory-service; do
+            kubectl -n commerce logs -l app=$app --all-containers --tail=300 --prefix > "results/diagnostic/$app.log" || true
+          done
+      - name: Preuves des expérimentations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats
+          path: results/
+          if-no-files-found: ignore
+      - run: make clean
+        if: always()
