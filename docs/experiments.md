@@ -2,6 +2,18 @@
 
 Six scripts, 63 vérifications, 0 échec. Toutes les valeurs de cette page proviennent d'une même exécution de `make test`, le 26 décembre 2026, sur une plateforme installée depuis zéro. Les journaux complets sont dans [evidence](evidence/).
 
+La suite a ensuite été rejouée sur le même cluster, pour vérifier que les résultats se répètent ([journaux](evidence/seconde-execution/)). Comparaison :
+
+| Mesure | Première exécution | Seconde exécution |
+|---|---|---|
+| Part de v2 sur 3 000 requêtes | 10,2 % | 10,5 % |
+| Taux de fautes mesuré, pour 30 % injectés | 28,2 % | 27,5 % |
+| Échecs après la perte d'un Pod, un réplica | 219 / 700 | 220 / 700 |
+| Échecs après la perte d'un Pod, deux réplicas | 0 / 700 | 1 / 700 |
+| Commandes créées et traitées, en cumulé | 11 617 | 26 744 |
+
+Cette seconde exécution a révélé une erreur dans le test 3 lui-même : il comptait un appel refusé lors de sa propre contre-épreuve, à l'exécution précédente. Le test corrigé passe ; le journal conservé est celui de la version corrigée.
+
 | Test | Vérifications | Preuves |
 |---|---|---|
 | 1. Fonctionnement général | 15 / 15 | [01-fonctionnement](evidence/01-fonctionnement/) |
@@ -87,7 +99,7 @@ Le passage de 10 à 50 % puis à 0 % n'a redémarré aucun Pod. Le retour arriè
 | Identité d'Order Service | `spiffe://cluster.local/ns/commerce/sa/order-service` |
 | Identité d'Inventory Service | `spiffe://cluster.local/ns/commerce/sa/inventory-service` |
 | Validité des certificats | 24 heures |
-| Requêtes HTTP reçues sans mTLS | 0 |
+| Requêtes HTTP servies sans mTLS | 0 |
 
 | Client | Mode | Résultat | Couche qui refuse |
 |---|---|---|---|
@@ -188,7 +200,7 @@ Contrôle final, sur l'ensemble des tests : **11 617 commandes créées, 11 617 
 
 - Kubernetes répare dans les deux cas en une vingtaine de secondes. Ce qui change pour l'utilisateur, c'est la présence d'un second réplica : l'auto-réparation ne remplace pas la redondance.
 - Avec un seul réplica, les échecs s'étalent sur 24 secondes, le temps de démarrage de l'application Java. La v2 continue de répondre à sa part du trafic, car Istio ne bascule pas une version vers l'autre.
-- Avec deux réplicas, la passerelle retire le Pod disparu et réessaie les connexions refusées.
+- Avec deux réplicas, la passerelle retire le Pod disparu et réessaie les connexions refusées. Une requête déjà en cours sur ce Pod peut encore échouer : c'est arrivé une fois à la seconde exécution. On ne la rejoue pas, car un `POST` pourrait créer deux commandes.
 - La panne de Kafka est invisible pour le client. Elle ne retarde que le traitement, ce qui est l'intérêt de l'échange par événements associé à la relance.
 
 ---

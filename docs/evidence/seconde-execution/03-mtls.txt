@@ -1,0 +1,64 @@
+# Test 3 : sécurité mTLS
+# 2026-12-26T18:39:13Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> Mode mTLS
+  [OK]    PeerAuthentication du namespace (obtenu : STRICT)
+Pod: order-service-v1-597845dc48-mzk2b.commerce
+   Pod Revision: default
+   Pod Ports: 8080 (order-service), 3500 (daprd), 50001 (daprd), 50002 (daprd), 9090 (daprd)
+--------------------
+Service: order-service.commerce
+   Port: http 80/HTTP targets pod port 8080
+DestinationRule: order-service.commerce for "order-service.commerce.svc.cluster.local"
+   Matching subsets: v1
+      (Non-matching subsets v2)
+   Traffic Policy TLS Mode: ISTIO_MUTUAL
+RBAC policies: ns[commerce]-policy[default-deny]-rule[0], ns[commerce]-policy[order-service]-rule[0]
+--------------------
+Effective PeerAuthentication:
+   Workload mTLS mode: STRICT
+Applied PeerAuthentication:
+   default.commerce
+--------------------
+Exposed on Ingress Gateway http://192.0.2.2
+VirtualService: commerce.commerce
+   Route to host "order-service.commerce.svc.cluster.local" subset "v1" with weight 90%
+   Match: /api/orders*, Match: /actuator/health
+   1 additional destination(s) that will not reach this pod
+
+==> Certificats et identités
+RESOURCE NAME     TYPE           STATUS     VALID CERT     SERIAL NUMBER                        NOT AFTER                NOT BEFORE
+default           Cert Chain     ACTIVE     true           839ef36d138fb1f416ffa2f6a9e884e2     2026-12-27T18:34:29Z     2026-12-26T18:32:29Z
+ROOTCA            CA             ACTIVE     true           bf652e5942815f864bdba5733a30b08e     2036-12-23T17:51:41Z     2026-12-26T17:51:41Z
+X509v3 Subject Alternative Name: critical
+    URI:spiffe://cluster.local/ns/commerce/sa/order-service
+issuer=O = cluster.local
+notBefore=Dec 26 18:32:29 2026 GMT
+notAfter=Dec 27 18:34:29 2026 GMT
+  [OK]    identité SPIFFE de order-service (obtenu : spiffe://cluster.local/ns/commerce/sa/order-service)
+X509v3 Subject Alternative Name: critical
+    URI:spiffe://cluster.local/ns/commerce/sa/inventory-service
+issuer=O = cluster.local
+notBefore=Dec 26 17:50:55 2026 GMT
+notAfter=Dec 27 17:52:55 2026 GMT
+  [OK]    identité SPIFFE de inventory-service (obtenu : spiffe://cluster.local/ns/commerce/sa/inventory-service)
+
+==> Trafic réel : politique de sécurité constatée par les proxys
+  [OK]    requêtes HTTP servies sans mTLS (obtenu : 0)
+  [OK]    requêtes HTTP reçues en mTLS (obtenu : 3936)
+
+==> Clients non autorisés (réseau volontairement ouvert)
+  [OK]    intrus sans certificat : connexion coupée (obtenu : ReadError)
+  [OK]    identité valide mais non autorisée : refus RBAC (obtenu : 403 RBAC: access denied)
+
+==> Contre-épreuve : mode PERMISSIVE
+peerauthentication.security.istio.io/default patched
+  [OK]    l'appel en clair atteint alors le proxy, qui le refuse faute d'identité (obtenu : 403 RBAC: access denied)
+peerauthentication.security.istio.io/default configured
+  [OK]    retour en STRICT : connexion coupée à nouveau (obtenu : ReadError)
+
+==> Client autorisé
+  [OK]    Order Service lit Inventory Service en mTLS (obtenu : RESERVED)
+
+10 vérifications, 0 échec(s)

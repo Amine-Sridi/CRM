@@ -95,7 +95,7 @@ Articles disponibles : `LAPTOP-01`, `PHONE-01`, `KEYBOARD-01`, et `RARE-01`, tou
 | mTLS STRICT | Client sans certificat : connexion coupée ; identité non autorisée : 403 |
 | NetworkPolicies | Pod étranger bloqué vers les quatre destinations testées ; il passe si on retire les politiques |
 | Fautes injectées à 30 % | 28,2 % mesurés par Prometheus, alerte déclenchée puis refermée |
-| Perte d'un Pod sous charge | 219 échecs sur 700 avec un réplica, **0 sur 700 avec deux** |
+| Perte d'un Pod sous charge | 219 échecs sur 700 avec un réplica, **0 sur 700 avec deux** (1 lors d'une seconde exécution) |
 | Panne de Kafka | Commandes toujours acceptées, aucune perdue |
 | Cohérence finale | 11 617 commandes créées, 11 617 traitées |
 

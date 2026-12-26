@@ -1,0 +1,27 @@
+# Test 5 : observabilité
+# 2026-12-26T18:27:41Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> Trafic nominal (75 s à 20 requêtes/s)
+{"requests": 1500, "seconds": 75.0, "rps": 20.0, "status": {"201": 1500}, "versions": {"v1": 1347, "v2": 153}, "latency_ms": {"p50": 39.5, "p95": 82.8, "p99": 169.3}}
+  [OK]    taux d'erreurs 5xx nominal (obtenu : 0)
+
+==> Erreurs contrôlées : 30 % de 503 injectées par Istio (100 s)
+virtualservice.networking.istio.io/commerce configured
+  [OK]    taux mesuré par Prometheus (attendu proche de 0,30) (obtenu : 0.275)
+  [OK]    taux mesuré par Prometheus (attendu proche de 0,30) (obtenu : 0.275)
+  [OK]    alerte TauxErreurs5xxEleve déclenchée (obtenu : 1)
+{"requests": 2000, "seconds": 100.0, "rps": 20.0, "status": {"201": 1434, "503": 566}, "versions": {"v1": 1283, "v2": 151}, "latency_ms": {"p50": 32.2, "p95": 59.8, "p99": 88.6}}
+
+==> Événement invalide
+  [OK]    compteur d'erreurs incrémenté (obtenu : 1)
+  [OK]    message présent dans order-events-dlq (obtenu : 1)
+
+==> Retour à la normale
+  [OK]    taux d'erreurs 5xx après correction (obtenu : 0)
+  [OK]    alerte refermée (obtenu : 0)
+
+==> Tableau de bord : chaque requête renvoie des données
+  [OK]    requêtes du tableau de bord sans résultat, sur 47 (obtenu : 0)
+
+9 vérifications, 0 échec(s)

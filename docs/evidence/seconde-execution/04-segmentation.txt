@@ -1,0 +1,45 @@
+# Test 4 : segmentation réseau
+# 2026-12-26T18:27:12Z
+# Client Version: v1.36.8+k3s1 Kustomize Version: v5.8.1 Server Version: v1.36.8+k3s1 
+
+==> CNI utilisé
+    contrôleur intégré au nœud (v1.36.8+k3s1)
+NAMESPACE   NAME                           POD-SELECTOR                          AGE
+commerce    allow-dns                      <none>                                27m
+commerce    allow-prometheus               <none>                                27m
+commerce    allow-sidecar-control-planes   <none>                                27m
+commerce    default-deny                   <none>                                27m
+commerce    inventory-service              app=inventory-service                 27m
+commerce    order-service                  app=order-service                     27m
+data        default-deny                   <none>                                27m
+data        kafka                          app.kubernetes.io/name=kafka          27m
+data        kafka-topics                   app.kubernetes.io/name=kafka-topics   27m
+data        postgresql                     app.kubernetes.io/name=postgresql     27m
+data        redis                          app.kubernetes.io/name=redis          27m
+
+==> Avec les politiques : un Pod étranger ne joint rien
+  [OK]    intrus -> postgresql.data.svc.cluster.local:5432 (obtenu : bloqué (refus))
+  [OK]    intrus -> redis.data.svc.cluster.local:6379 (obtenu : bloqué (refus))
+  [OK]    intrus -> kafka.data.svc.cluster.local:9092 (obtenu : bloqué (refus))
+  [OK]    intrus -> inventory-service.commerce.svc.cluster.local:80 (obtenu : bloqué (refus))
+
+==> Sans les politiques (retirées temporairement)
+  [OK]    intrus -> postgresql.data.svc.cluster.local:5432 (obtenu : ouvert)
+  [OK]    intrus -> redis.data.svc.cluster.local:6379 (obtenu : ouvert)
+  [OK]    intrus -> kafka.data.svc.cluster.local:9092 (obtenu : ouvert)
+  [OK]    intrus -> inventory-service.commerce.svc.cluster.local:80 (obtenu : ouvert)
+
+==> Politiques rétablies
+  [OK]    intrus -> postgresql.data.svc.cluster.local:5432 (obtenu : bloqué (refus))
+  [OK]    intrus -> redis.data.svc.cluster.local:6379 (obtenu : bloqué (refus))
+  [OK]    intrus -> kafka.data.svc.cluster.local:9092 (obtenu : bloqué (refus))
+  [OK]    intrus -> inventory-service.commerce.svc.cluster.local:80 (obtenu : bloqué (refus))
+
+==> Moindre privilège entre services autorisés
+  [OK]    Inventory Service joint Redis (obtenu : réponse : -NOAUTH Authentication required.)
+  [OK]    Order Service ne joint pas Redis (obtenu : aucune réponse)
+
+==> Communications autorisées : parcours complet
+  [OK]    commande créée puis traitée avec toutes les politiques (obtenu : RESERVED)
+
+15 vérifications, 0 échec(s)
