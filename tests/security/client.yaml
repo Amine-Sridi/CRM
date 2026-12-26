@@ -1,0 +1,30 @@
+# Clients de test. Ils réutilisent l'image d'Inventory Service, qui contient Python et httpx.
+# « intrus » : hors du maillage, sans certificat.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: intrus
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: intrus
+  namespace: intrus
+  labels: {role: intrus}
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  containers:
+    - {name: client, image: "inventory-service:1.0.0", imagePullPolicy: IfNotPresent, command: [sleep, infinity]}
+---
+# « inconnu » : dans le maillage, avec un certificat valide mais une identité non autorisée.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inconnu
+  namespace: commerce
+  labels: {role: inconnu}
+spec:
+  terminationGracePeriodSeconds: 1
+  containers:
+    - {name: client, image: "inventory-service:1.0.0", imagePullPolicy: IfNotPresent, command: [sleep, infinity]}

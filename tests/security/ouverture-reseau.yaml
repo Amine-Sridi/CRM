@@ -1,0 +1,32 @@
+# Ouvre temporairement le réseau aux clients de test : un refus vient alors d'Istio, pas d'une NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: test-ouverture
+  namespace: commerce
+spec:
+  podSelector:
+    matchLabels: {app: inventory-service}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: intrus}
+        - podSelector:
+            matchLabels: {role: inconnu}
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: test-ouverture-client
+  namespace: commerce
+spec:
+  podSelector:
+    matchLabels: {role: inconnu}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: inventory-service}
