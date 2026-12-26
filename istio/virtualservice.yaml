@@ -1,0 +1,31 @@
+# Trafic HTTP entrant. Le canari ne concerne que ces requêtes synchrones : les messages Kafka suivent
+# leur propre chemin (Dapr) et ne sont jamais répartis selon ces poids.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: commerce
+  namespace: commerce
+spec:
+  hosts: ["*"]
+  gateways: [commerce-gateway]
+  http:
+    - name: orders-canary
+      match:
+        - uri: {prefix: /api/orders}
+        - uri: {exact: /actuator/health}
+      route:
+        - destination: {host: order-service.commerce.svc.cluster.local, subset: v1}
+          weight: 90
+        - destination: {host: order-service.commerce.svc.cluster.local, subset: v2}
+          weight: 10
+      timeout: 5s
+      retries:
+        # Uniquement les échecs où la requête n'a pas atteint le service : un POST n'est jamais rejoué.
+        attempts: 2
+        retryOn: connect-failure,refused-stream
+    - name: inventory
+      match:
+        - uri: {prefix: /api/inventory}
+      route:
+        - destination: {host: inventory-service.commerce.svc.cluster.local}
+      timeout: 5s

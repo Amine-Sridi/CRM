@@ -1,0 +1,9 @@
+# STRICT : tout appel en clair vers un Pod du namespace est refusé par Envoy.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: commerce
+spec:
+  mtls:
+    mode: STRICT

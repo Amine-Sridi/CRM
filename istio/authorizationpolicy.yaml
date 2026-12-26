@@ -1,0 +1,42 @@
+# Une politique vide n'autorise rien : tout ce qui n'est pas listé ensuite est refusé (HTTP 403).
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: default-deny
+  namespace: commerce
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: order-service
+  namespace: commerce
+spec:
+  selector:
+    matchLabels: {app: order-service}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/istio-ingress/sa/istio-ingressgateway-service-account]
+      to:
+        - operation: {methods: [POST], paths: [/api/orders]}
+        - operation: {methods: [GET], paths: [/api/orders/*, /actuator/health]}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: inventory-service
+  namespace: commerce
+spec:
+  selector:
+    matchLabels: {app: inventory-service}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-ingress/sa/istio-ingressgateway-service-account
+              - cluster.local/ns/commerce/sa/order-service
+      to:
+        - operation: {methods: [GET], paths: [/api/inventory, /api/inventory/*]}
