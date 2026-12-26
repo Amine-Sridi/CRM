@@ -1,0 +1,14 @@
+# Composants utilisés par docker-compose, sans Kubernetes. Mêmes noms que dans le cluster.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: order-pubsub
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - {name: brokers, value: "kafka:9092"}
+    - {name: consumerGroup, value: "{appID}"}
+    - {name: authType, value: none}
+    - {name: version, value: 3.9.0}
+    - {name: initialOffset, value: oldest}

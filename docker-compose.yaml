@@ -1,0 +1,87 @@
+# Environnement de développement sans Kubernetes : services, Dapr et données, mais ni Istio, ni canari, ni mTLS.
+# Usage : docker compose up --build, puis http://localhost:8081/api/inventory et http://localhost:8080/api/orders
+name: commerce-dev
+
+x-daprd: &daprd
+  image: daprio/daprd:1.19.3
+  volumes: ["./dapr/local:/components:ro"]
+  restart: unless-stopped
+
+services:
+  postgresql:
+    image: postgres:17.12
+    environment:
+      # Valeurs de développement : la base n'est joignable que depuis ce réseau Docker.
+      POSTGRES_PASSWORD: dev
+      ORDERS_PASSWORD: dev
+      INVENTORY_PASSWORD: dev
+    volumes: ["./kubernetes/postgresql/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro"]
+    healthcheck:
+      # -h 127.0.0.1 : le serveur temporaire d'initialisation n'écoute que sur sa socket locale.
+      test: [CMD, pg_isready, -U, postgres, -h, 127.0.0.1]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.10.5-alpine
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://localhost:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, "localhost:9092", --list]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  kafka-topics:
+    image: apache/kafka:3.9.1
+    depends_on: {kafka: {condition: service_healthy}}
+    restart: "no"
+    command:
+      - bash
+      - -ec
+      - |
+        for spec in order-events:3 order-events-dlq:1; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$${spec%:*}" --partitions "$${spec#*:}" --replication-factor 1
+        done
+
+  order-service:
+    build: services/order-service
+    environment:
+      DB_HOST: postgresql
+      DB_PASSWORD: dev
+      INVENTORY_URL: http://inventory-service:8000
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: {postgresql: {condition: service_healthy}}
+
+  order-dapr:
+    <<: *daprd
+    command: [./daprd, --app-id, order-service, --app-port, "8080", --resources-path, /components]
+    # Le sidecar partage le réseau du service, comme deux conteneurs d'un même Pod.
+    network_mode: service:order-service
+    depends_on: {kafka-topics: {condition: service_completed_successfully}, order-service: {condition: service_started}}
+
+  inventory-service:
+    build: services/inventory-service
+    environment:
+      DB_HOST: postgresql
+      DB_PASSWORD: dev
+    ports: ["127.0.0.1:8081:8000"]
+    depends_on: {postgresql: {condition: service_healthy}}
+
+  inventory-dapr:
+    <<: *daprd
+    command: [./daprd, --app-id, inventory-service, --app-port, "8000", --resources-path, /components]
+    network_mode: service:inventory-service
+    depends_on: {kafka-topics: {condition: service_completed_successfully}, inventory-service: {condition: service_started}}
