@@ -1,0 +1,27 @@
+# Changer de broker revient à remplacer ce fichier : le code des services ne connaît que « order-pubsub ».
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: order-pubsub
+  namespace: commerce
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - name: brokers
+      value: kafka.data.svc.cluster.local:9092
+    # Un groupe par application : chaque service abonné recevrait tous les événements.
+    - name: consumerGroup
+      value: "{appID}"
+    - name: clientID
+      value: "{podName}"
+    # Accès protégé par NetworkPolicy ; SASL/TLS serait nécessaire en production (docs/architecture.md).
+    - name: authType
+      value: none
+    - name: version
+      value: 3.9.0
+    - name: initialOffset
+      value: oldest
+scopes:
+  - order-service
+  - inventory-service

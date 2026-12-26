@@ -1,0 +1,27 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: commerce-resiliency
+  namespace: commerce
+scopes:
+  - order-service
+  - inventory-service
+spec:
+  policies:
+    timeouts:
+      publish: 2s
+      handler: 10s
+    retries:
+      # Couvre une courte indisponibilité de PostgreSQL (environ deux minutes) avant la file d'erreurs.
+      redelivery:
+        policy: exponential
+        maxInterval: 15s
+        maxRetries: 12
+  targets:
+    components:
+      order-pubsub:
+        outbound:
+          timeout: publish
+        inbound:
+          timeout: handler
+          retry: redelivery

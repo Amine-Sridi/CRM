@@ -1,0 +1,10 @@
+# Valeurs Helm du plan de contrôle Dapr.
+global:
+  logAsJson: true
+  # Le projet n'utilise ni acteurs, ni workflows, ni jobs : Placement et Scheduler ne sont pas installés.
+  actors:
+    enabled: false
+  scheduler:
+    enabled: false
+  prometheus:
+    enabled: true
