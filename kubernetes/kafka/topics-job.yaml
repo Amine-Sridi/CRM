@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-topics
+  labels:
+    app.kubernetes.io/name: kafka-topics
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka-topics
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: create-topics
+          image: apache/kafka:3.9.1
+          env:
+            - {name: KAFKA_HEAP_OPTS, value: "-Xmx128m"}
+          command: [bash, -ec]
+          args:
+            - |
+              create() {
+                /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
+                  --create --if-not-exists --topic "$1" --partitions "$2" --replication-factor 1
+              }
+              create order-events 3
+              # Messages que la consommation n'a pas pu traiter.
+              create order-events-dlq 1
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 256Mi}

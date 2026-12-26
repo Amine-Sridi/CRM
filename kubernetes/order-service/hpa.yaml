@@ -1,0 +1,26 @@
+# L'échelle suit le CPU du conteneur applicatif seul : les sidecars ne faussent pas la mesure.
+# Seule la v1, qui porte l'essentiel du trafic, est concernée. Le nombre de réplicas ne change pas la
+# répartition 90/10, puisque Istio pondère les versions et non les Pods.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: order-service-v1
+  labels: {app: order-service}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: order-service-v1
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        name: cpu
+        container: order-service
+        target:
+          type: AverageValue
+          averageValue: 500m
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 120

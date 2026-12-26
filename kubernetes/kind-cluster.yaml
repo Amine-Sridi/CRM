@@ -1,0 +1,10 @@
+# Cluster local à un nœud. Le CNI par défaut de Kind (kindnet) applique les NetworkPolicies depuis la v0.24.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Passerelle Istio (NodePort 30080) -> http://localhost:8080
+      - containerPort: 30080
+        hostPort: 8080
+        listenAddress: 127.0.0.1

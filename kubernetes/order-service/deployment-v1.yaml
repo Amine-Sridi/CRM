@@ -1,0 +1,82 @@
+# Order Service v1. v1 et v2 partagent le même Service Kubernetes ; seul le label « version » les distingue.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service-v1
+  labels: {app: order-service, version: v1}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: order-service, version: v1}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels:
+        app: order-service
+        version: v1
+      annotations:
+        # --- Dapr : Pub/Sub ---
+        dapr.io/enabled: "true"
+        dapr.io/app-id: order-service
+        dapr.io/app-port: "8080"
+        dapr.io/log-as-json: "true"
+        dapr.io/enable-metrics: "true"
+        dapr.io/metrics-port: "9090"
+        dapr.io/disable-builtin-k8s-secret-store: "true"
+        dapr.io/sidecar-cpu-request: 25m
+        dapr.io/sidecar-memory-request: 64Mi
+        dapr.io/sidecar-cpu-limit: 500m
+        dapr.io/sidecar-memory-limit: 256Mi
+        # --- Istio ---
+        sidecar.istio.io/proxyCPU: 25m
+        sidecar.istio.io/proxyMemory: 64Mi
+        sidecar.istio.io/proxyCPULimit: "1"
+        sidecar.istio.io/proxyMemoryLimit: 256Mi
+        # Prometheus, hors du maillage, lit les métriques Dapr directement ; la NetworkPolicy limite cet accès.
+        traffic.sidecar.istio.io/excludeInboundPorts: "9090"
+        # Istio fusionne ces métriques avec celles d'Envoy sur le port 15020.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      serviceAccountName: order-service
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: order-service
+          image: order-service:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: {name: order-service-config}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: order-db, key: password}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}

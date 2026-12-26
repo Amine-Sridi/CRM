@@ -1,0 +1,29 @@
+# Un namespace par responsabilité : les règles Istio et réseau s'appliquent à un périmètre clair.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: commerce
+  labels:
+    # Injection automatique du proxy Envoy dans tous les Pods applicatifs.
+    istio-injection: enabled
+    pod-security.kubernetes.io/warn: baseline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data
+  labels:
+    # Kafka, Redis et PostgreSQL restent hors du maillage (voir docs/architecture.md).
+    istio-injection: disabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-ingress
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    istio-injection: disabled
