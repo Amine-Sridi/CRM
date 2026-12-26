@@ -1,0 +1,20 @@
+# Secrets et configuration locale
+.env
+*.secret.yaml
+secrets/
+
+# Java
+target/
+*.class
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Sorties d'exécution (les preuves retenues sont dans docs/evidence)
+/results/
+.idea/
+.vscode/
+*.log

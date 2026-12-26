@@ -1,0 +1,5 @@
+# Les scripts tournent sous Linux/WSL : on force LF même quand Git est configuré sous Windows.
+* text=auto eol=lf
+*.png binary
+*.pptx binary
+*.jar binary
