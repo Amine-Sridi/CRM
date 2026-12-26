@@ -1,0 +1,40 @@
+# Règles évaluées par Prometheus et visibles dans son interface (/alerts) et dans Grafana.
+groups:
+  - name: trafic
+    rules:
+      - alert: TauxErreurs5xxEleve
+        expr: |
+          sum by (destination_service_name) (rate(istio_requests_total{reporter="source", response_code=~"5..", destination_service_namespace="commerce"}[1m]))
+            / sum by (destination_service_name) (rate(istio_requests_total{reporter="source", destination_service_namespace="commerce"}[1m])) > 0.05
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "Plus de 5 % d'erreurs 5xx vers {{ $labels.destination_service_name }}"
+      - alert: LatenceP95Elevee
+        expr: |
+          histogram_quantile(0.95, sum by (le, destination_service_name) (
+            rate(istio_request_duration_milliseconds_bucket{reporter="source", destination_service_namespace="commerce"}[2m]))) > 500
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "P95 supérieur à 500 ms vers {{ $labels.destination_service_name }}"
+  - name: evenements
+    rules:
+      - alert: PublicationEvenementsEnEchec
+        expr: sum(increase(order_events_published_total{result="error"}[1m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Des événements order.created n'ont pas été acceptés par Dapr"
+      - alert: TraitementEnErreur
+        expr: sum by (reason) (increase(inventory_processing_errors_total[1m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Erreurs de traitement dans Inventory Service ({{ $labels.reason }})"
+  - name: infrastructure
+    rules:
+      - alert: DeploiementDegrade
+        expr: kube_deployment_status_replicas_unavailable{namespace=~"commerce|data"} > 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.deployment }} : réplicas indisponibles"
