@@ -16,6 +16,10 @@ spec:
         resources:
           requests: {cpu: 50m, memory: 256Mi}
           limits: {cpu: "1", memory: 512Mi}
+        # Un seul exemplaire suffit sur un poste local.
+        hpaSpec:
+          minReplicas: 1
+          maxReplicas: 1
     ingressGateways:
       - name: istio-ingressgateway
         namespace: istio-ingress
