@@ -39,7 +39,8 @@ done
 
 step "Trafic réel : politique de sécurité constatée par les proxys"
 create_order LAPTOP-01 1 >/dev/null; sleep 15
-check "requêtes HTTP reçues sans mTLS" "$(prom 'sum(istio_requests_total{reporter="destination",destination_service_namespace="commerce",connection_security_policy!="mutual_tls"}) or vector(0)')" = 0
+# Les 403 sont exclus : la contre-épreuve PERMISSIVE d'une exécution précédente en laisse un dans le compteur.
+check "requêtes HTTP servies sans mTLS" "$(prom 'sum(istio_requests_total{reporter="destination",destination_service_namespace="commerce",connection_security_policy!="mutual_tls",response_code!="403"}) or vector(0)')" = 0
 check "requêtes HTTP reçues en mTLS" "$(prom 'sum(istio_requests_total{reporter="destination",destination_service_namespace="commerce",connection_security_policy="mutual_tls"})')" '>=' 1
 
 step "Clients non autorisés (réseau volontairement ouvert)"
