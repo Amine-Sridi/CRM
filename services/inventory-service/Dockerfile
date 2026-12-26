@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 ARG PYTHON_IMAGE=python:3.13.18-slim
 
 FROM ${PYTHON_IMAGE} AS build

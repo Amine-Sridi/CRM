@@ -6,7 +6,6 @@ metadata:
   labels:
     # Injection automatique du proxy Envoy dans tous les Pods applicatifs.
     istio-injection: enabled
-    pod-security.kubernetes.io/warn: baseline
 ---
 apiVersion: v1
 kind: Namespace

@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 ARG BUILD_IMAGE=maven:3.10.3-eclipse-temurin-21-noble
 ARG RUNTIME_IMAGE=eclipse-temurin:21-jre-noble
 

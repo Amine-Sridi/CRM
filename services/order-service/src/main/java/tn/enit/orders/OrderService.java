@@ -15,14 +15,15 @@ public class OrderService {
     private final OrderRepository repository;
     private final OrderEventPublisher publisher;
     private final Clock clock;
-    private final Counter created;
+    private final Counter placed;
 
     public OrderService(OrderRepository repository, OrderEventPublisher publisher, Clock clock,
                         MeterRegistry registry) {
         this.repository = repository;
         this.publisher = publisher;
         this.clock = clock;
-        this.created = Counter.builder("orders.created")
+        // Pas « orders.created » : Prometheus réserve le suffixe _created et le supprimerait du nom.
+        this.placed = Counter.builder("orders.placed")
                 .description("Commandes enregistrees en base")
                 .register(registry);
     }
@@ -36,7 +37,7 @@ public class OrderService {
         Order order = new Order(UUID.randomUUID(), request.customer(), request.sku(), request.quantity(),
                 "CREATED", clock.instant().truncatedTo(ChronoUnit.MICROS));
         repository.insert(order);
-        created.increment();
+        placed.increment();
         if (publisher.publish(order)) {
             repository.markPublished(order.id(), clock.instant());
         }
