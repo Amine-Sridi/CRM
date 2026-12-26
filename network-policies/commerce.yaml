@@ -1,0 +1,154 @@
+# Politiques du namespace applicatif (couche 3/4). Elles complètent Istio : même si un Pod échappait au
+# maillage, il ne pourrait joindre que les destinations listées ici.
+#
+# Les ports sont ceux des Pods, après traduction d'adresse par le Service : par exemple dapr-sentry
+# expose 443 mais écoute sur 50001.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: commerce
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: commerce
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# Trafic introduit par les sidecars : Envoy vers istiod, daprd vers le plan de contrôle Dapr.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-sidecar-control-planes
+  namespace: commerce
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: istio-system}
+          podSelector:
+            matchLabels: {app: istiod}
+      ports:
+        - {protocol: TCP, port: 15012}  # configuration xDS et certificats, chiffrés
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: dapr-system}
+      ports:
+        - {protocol: TCP, port: 50001}  # dapr-sentry : identité du sidecar
+        - {protocol: TCP, port: 6500}   # dapr-operator : composants et abonnements
+---
+# Prometheus lit les métriques fusionnées d'Envoy (15020) et celles de Dapr (9090).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+  namespace: commerce
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: prometheus}
+      ports:
+        - {protocol: TCP, port: 15020}
+        - {protocol: TCP, port: 9090}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: order-service
+  namespace: commerce
+spec:
+  podSelector:
+    matchLabels: {app: order-service}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: istio-ingress}
+          podSelector:
+            matchLabels: {istio: ingressgateway}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: inventory-service}
+      ports:
+        - {protocol: TCP, port: 8000}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: data}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: postgresql}
+      ports:
+        - {protocol: TCP, port: 5432}
+    # Kafka est joint par le sidecar Dapr, jamais par l'application elle-même.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: data}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: kafka}
+      ports:
+        - {protocol: TCP, port: 9092}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inventory-service
+  namespace: commerce
+spec:
+  podSelector:
+    matchLabels: {app: inventory-service}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: istio-ingress}
+          podSelector:
+            matchLabels: {istio: ingressgateway}
+        - podSelector:
+            matchLabels: {app: order-service}
+      ports:
+        - {protocol: TCP, port: 8000}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: data}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: postgresql}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: data}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: kafka}
+      ports:
+        - {protocol: TCP, port: 9092}
+    # Seul Inventory Service utilise le State Store.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: data}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: redis}
+      ports:
+        - {protocol: TCP, port: 6379}
