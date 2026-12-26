@@ -31,7 +31,7 @@ httpx.post("http://localhost:3500/v1.0/publish/order-pubsub/order-events?metadat
 PY
 sleep 25
 check "compteur d'erreurs incrémenté" "$(python3 -c "print(int($(prom 'sum(inventory_processing_errors_total{reason="invalid_event"})') - $before))")" = 1
-dlq=$(kubectl -n data exec kafka-0 -- bash -c "/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+dlq=$(kubectl -n data exec kafka-0 -- bash -c "KAFKA_HEAP_OPTS=-Xmx128m /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
   --topic order-events-dlq --from-beginning --timeout-ms 15000 2>/dev/null | grep -c '$marker'" || true)
 check "message présent dans order-events-dlq" "$dlq" = 1
 

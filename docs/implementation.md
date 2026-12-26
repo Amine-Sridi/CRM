@@ -60,6 +60,12 @@ retries:
 **Risque :** pour un Service nommé `kafka`, Kubernetes injecte des variables comme `KAFKA_PORT` et `KAFKA_SERVICE_HOST`. L'image Kafka convertit toute variable `KAFKA_*` en réglage du broker.
 **Solution :** `enableServiceLinks: false`. Les données sont aussi placées dans un sous-dossier du volume, car Kafka refuse un répertoire étranger tel que `lost+found`.
 
+### Un test qui arrêtait Kafka
+
+**Constat :** en relançant le test 1, le broker s'est arrêté avec le code 137 (mémoire dépassée).
+**Cause :** le test lit le topic avec un outil lancé dans le conteneur du broker. Cet outil est une seconde machine virtuelle Java, et il héritait de `KAFKA_HEAP_OPTS`, donc de la mémoire prévue pour le broker.
+**Solution :** l'outil est limité à 128 Mo et le conteneur passe à 1,5 Go au maximum. Pendant l'incident, Kubernetes a redémarré Kafka et la relance a publié les événements en attente.
+
 ### Tester le réseau derrière un sidecar
 
 **Constat :** depuis un Pod du maillage, une connexion TCP vers une destination interdite réussit.
@@ -85,7 +91,7 @@ istioctl proxy-config secret deploy/order-service-v1 -n commerce
 istioctl analyze -n commerce
 
 # Messages du topic
-kubectl -n data exec kafka-0 -- /opt/kafka/bin/kafka-console-consumer.sh \
+kubectl -n data exec kafka-0 -- env KAFKA_HEAP_OPTS=-Xmx128m /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 --topic order-events --from-beginning --max-messages 5
 
 # Commandes en attente de publication

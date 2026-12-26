@@ -15,7 +15,7 @@ row=$(sql orders "SELECT sku, quantity, status, event_published_at IS NOT NULL F
 check "ligne enregistrée et événement marqué publié" "$row" = 'LAPTOP-01|2|CREATED|t'
 
 step "Message dans le topic Kafka order-events"
-message=$(kubectl -n data exec kafka-0 -- bash -c "/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
+message=$(kubectl -n data exec kafka-0 -- bash -c "KAFKA_HEAP_OPTS=-Xmx128m /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
   --topic order-events --from-beginning --timeout-ms 15000 2>/dev/null | grep -m1 '$id'" || true)
 echo "    $message"
 check "type CloudEvent" "$(json 'd["type"]' <<<"$message")" = order.created
