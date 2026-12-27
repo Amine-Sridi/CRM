@@ -1,7 +1,10 @@
 # Secrets et configuration locale
 .env
+.env.*
 *.secret.yaml
 secrets/
+*.pem
+*.key
 
 # Java
 target/
@@ -21,3 +24,14 @@ __pycache__/
 
 # Outils téléchargés par « make tools »
 .tools/
+
+# Fichiers générés par les assistants et extensions de l'éditeur
+/Claude outputs/
+.claude/settings.local.json
+.github/modernize/
+
+# Système et Office
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
